@@ -1,0 +1,235 @@
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CK Detection Portal</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 0;
+      padding: 0;
+      background-color: #e6ffe6; /* Light green background */
+    }
+    header {
+      background: green;
+      color: white;
+      padding: 20px;
+      text-align: center;
+    }
+    main {
+      padding: 20px;
+    }
+    .upload-section, .result-section {
+      background: white;
+      padding: 20px;
+      margin: 20px 0;
+      border-radius: 8px;
+      box-shadow: 0 0 10px rgba(0,0,0,0.1);
+    }
+    .status-normal { color: green; font-weight: bold; }
+    .status-abnormal { color: red; font-weight: bold; }
+    canvas { margin-top: 20px; }
+    label { display: block; margin-top: 10px; font-weight: bold; }
+    input, select { margin-top: 5px; padding: 5px; width: 100%; max-width: 300px; }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      margin-top: 20px;
+    }
+    table, th, td {
+      border: 1px solid #ccc;
+    }
+    th, td {
+      padding: 10px;
+      text-align: center;
+    }
+    footer {
+      text-align: center;
+      padding: 15px;
+      background: #ccffcc;
+      margin-top: 20px;
+      font-size: 14px;
+      color: #333;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Creatine Kinase (CK) Detection Portal</h1>
+    <p>Upload your test strip image to analyze CK levels</p>
+  </header>
+  <main>
+    <section class="upload-section">
+      <label for="age">Age:</label>
+      <input type="number" id="age" placeholder="Enter your age">
+      <label for="gender">Gender:</label>
+      <select id="gender">
+        <option value="">Select</option>
+        <option value="male">Male</option>
+        <option value="female">Female</option>
+        <option value="other">Other</option>
+      </select>
+      <br><br>
+      <input type="file" id="imageUpload" accept="image/*">
+      <button onclick="analyzeImage()">Analyze</button>
+    </section>
+    <section class="result-section">
+      <h2>Result</h2>
+      <div id="result">No image analyzed yet.</div>
+      <canvas id="chart" width="400" height="200"></canvas>
+      <h3>Normal CK Ranges (U/L)</h3>
+      <table>
+        <tr>
+          <th>Age Group</th>
+          <th>Male</th>
+          <th>Female</th>
+        </tr>
+        <tr>
+          <td>Children (1-12 years)</td>
+          <td>60 - 305</td>
+          <td>60 - 305</td>
+        </tr>
+        <tr>
+          <td>Adolescents (13-17 years)</td>
+          <td>55 - 270</td>
+          <td>50 - 250</td>
+        </tr>
+        <tr>
+          <td>Adults (18-50 years)</td>
+          <td>40 - 200</td>
+          <td>30 - 170</td>
+        </tr>
+        <tr>
+          <td>Older Adults (50+ years)</td>
+          <td>30 - 175</td>
+          <td>25 - 150</td>
+        </tr>
+      </table>
+    </section>
+  </main>
+  <footer>
+    <div style="text-align: center; margin-top: 20px; line-height: 1.6;">
+      <p><b>Owner:</b> ASHOK D</p>
+      <p><b>Department:</b> Biomedical Engineering</p>
+      <p><b>Institute:</b> Sri Shakthi Institute of Engineering and Technology</p>
+      <p><b>Contact:</b> asho5180@gmail.com</p>
+      <p><b>Team Members:</b></p>
+      <ul style="list-style: none; padding: 0; margin: 0;">
+        <li>Jeevitha M</li>
+        <li>Sahiba Jahan M</li>
+        <li>Vijayakumar V</li>
+      </ul>
+      <p><b>Department:</b> Biomedical Engineering</p>
+      <p><b>Institute:</b> Sri Shakthi Institute of Engineering and Technology</p>
+    </div>
+  </footer>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    let ckChart;
+    function analyzeImage() {
+      const fileInput = document.getElementById('imageUpload');
+      const resultDiv = document.getElementById('result');
+      const chartCanvas = document.getElementById('chart').getContext('2d');
+      if (!fileInput.files[0]) {
+        alert('Please upload an image first.');
+        return;
+      }
+      const reader = new FileReader();
+      reader.onload = function(event) {
+        const img = new Image();
+        img.onload = function() {
+          const canvas = document.createElement('canvas');
+          const ctx = canvas.getContext('2d');
+          canvas.width = img.width;
+          canvas.height = img.height;
+          ctx.drawImage(img, 0, 0);
+          const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const data = imageData.data;
+          let r = 0, g = 0, b = 0, count = 0;
+          const startX = canvas.width * 0.25;
+          const startY = canvas.height * 0.25;
+          const endX = canvas.width * 0.75;
+          const endY = canvas.height * 0.75;
+          for (let y = startY; y < endY; y++) {
+            for (let x = startX; x < endX; x++) {
+              const index = (y * canvas.width + x) * 4;
+              r += data[index];
+              g += data[index + 1];
+              b += data[index + 2];
+              count++;
+            }
+          }
+          r = Math.floor(r / count);
+          g = Math.floor(g / count);
+          b = Math.floor(b / count);
+
+          // Determine normal range based on age and gender (matching the table below)
+          const ageInput = document.getElementById('age').value;
+          const genderInput = document.getElementById('gender').value;
+          const ageVal = parseFloat(ageInput);
+          let normalMin = 50; // default fallback
+          let normalMax = 150; // default fallback
+
+          if (!isNaN(ageVal)) {
+            if (ageVal <= 12) {
+              normalMin = 60; normalMax = 305;
+            } else if (ageVal >= 13 && ageVal <= 17) {
+              if (genderInput === 'male') { normalMin = 55; normalMax = 270; }
+              else if (genderInput === 'female') { normalMin = 50; normalMax = 250; }
+              else { normalMin = 50; normalMax = 270; }
+            } else if (ageVal >= 18 && ageVal <= 50) {
+              if (genderInput === 'male') { normalMin = 40; normalMax = 200; }
+              else if (genderInput === 'female') { normalMin = 30; normalMax = 170; }
+              else { normalMin = 30; normalMax = 200; }
+            } else { // older than 50
+              if (genderInput === 'male') { normalMin = 30; normalMax = 175; }
+              else if (genderInput === 'female') { normalMin = 25; normalMax = 150; }
+              else { normalMin = 25; normalMax = 175; }
+            }
+          }
+
+          const ckLevel = g;
+          let status = '';
+          let statusClass = '';
+          if (ckLevel >= normalMin && ckLevel <= normalMax) {
+            status = 'Normal CK Level';
+            statusClass = 'status-normal';
+          } else {
+            status = 'Abnormal CK Level';
+            statusClass = 'status-abnormal';
+          }
+
+          const ageDisplay = ageInput || 'Not provided';
+          const genderDisplay = genderInput || 'Not provided';
+          resultDiv.innerHTML = `
+            <p>Age: <b>${ageDisplay}</b></p>
+            <p>Gender: <b>${genderDisplay}</b></p>
+            <p>Average RGB: <b>(${r}, ${g}, ${b})</b></p>
+            <p>Estimated CK Level: <b>${ckLevel}</b></p>
+            <p>Normal Range for selected group: <b>${normalMin} - ${normalMax}</b></p>
+            <p class="${statusClass}">${status}</p>
+          `;
+
+          if (ckChart) {
+            ckChart.destroy();
+          }
+          ckChart = new Chart(chartCanvas, {
+            type: 'bar',
+            data: {
+              labels: ['R', 'G', 'B'],
+              datasets: [{
+                label: 'Average Color Intensity',
+                data: [r, g, b],
+                backgroundColor: ['red', 'green', 'blue']
+              }]
+            },
+            options: { responsive: false }
+          });
+        };
+        img.src = event.target.result;
+      };
+      reader.readAsDataURL(fileInput.files[0]);
+    }
+  </script>
+</body>
+</html>
